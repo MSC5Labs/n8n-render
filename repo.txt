@@ -1,0 +1,76 @@
+# render.yaml — Blueprint für n8n auf Render (Free Tier)
+# Hinweise:
+# - Nutzt das offizielle n8n Docker-Image und ein kostenloses Render Postgres.
+# - Die kostenlose Postgres-DB läuft nur 30 Tage. Für dauerhaft: später auf bezahlten Plan umstellen.
+# - Nach dem Deploy musst du WEBHOOK_URL in den Service-Variablen auf deine onrender.com-URL setzen.
+# - Region kannst du anpassen (z. B. frankfurt für EU).
+
+services:
+  - type: web
+    name: n8n-service
+    plan: free
+    region: frankfurt
+    runtime: image
+    image:
+      url: docker.io/n8nio/n8n:latest
+    # Optional: Healthcheck, damit Render weiß, wann der Dienst "healthy" ist
+    healthCheckPath: /
+    envVars:
+      # ---- Basis-URL & Port ----
+      - key: N8N_PROTOCOL
+        value: https
+      # Render stellt PORT standardmäßig auf 10000; N8N_PORT sollte damit übereinstimmen
+      - key: N8N_PORT
+        value: 10000
+
+      # ---- (WICHTIG) Nach dem Deploy setzen: ----
+      # Trage hier später deine https://<dein-service>.onrender.com/ ein
+      - key: WEBHOOK_URL
+        sync: false
+
+      # ---- (Optional) Basic Auth aktivieren ----
+      - key: N8N_BASIC_AUTH_ACTIVE
+        value: "true"
+      - key: N8N_BASIC_AUTH_USER
+        sync: false
+      - key: N8N_BASIC_AUTH_PASSWORD
+        sync: false
+
+      # ---- Datenbank: Postgres auf Render ----
+      - key: DB_TYPE
+        value: postgresdb
+      - key: DB_POSTGRESDB_DATABASE
+        fromDatabase:
+          name: n8n-db
+          property: database
+      - key: DB_POSTGRESDB_HOST
+        fromDatabase:
+          name: n8n-db
+          property: host
+      - key: DB_POSTGRESDB_PORT
+        fromDatabase:
+          name: n8n-db
+          property: port
+      - key: DB_POSTGRESDB_USER
+        fromDatabase:
+          name: n8n-db
+          property: user
+      - key: DB_POSTGRESDB_PASSWORD
+        fromDatabase:
+          name: n8n-db
+          property: password
+      # Wenn Render-Postgres SSL erzwingt, kannst du bei Bedarf Folgendes hinzufügen:
+      # - key: DB_POSTGRESDB_SSL
+      #   value: "true"
+      # - key: DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED
+      #   value: "false"
+
+    # Auto-Deploy bei Git-Pushes (kannst du auch auf false setzen)
+    autoDeploy: true
+
+# Postgres-Datenbank (Free-Plan: läuft 30 Tage)
+databases:
+  - name: n8n-db
+    plan: free
+    # Optional: expliziter DB-Name
+    databaseName: n8n
